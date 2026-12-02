@@ -1,0 +1,101 @@
+---
+title: "-04-calculate-heritability and selection based on parent-offspring data"
+subtitle: "Drenthe Pied Flycatcher Pedigree data, and trait data including fitness"
+author: "Christiaan Both"
+date: "2026-12-1"
+editor_options:
+  chunk_output_type: console
+execute:
+  output: false
+  warning: false
+  message: false
+---
+
+# First read the setup file for functions as reading your google sheet database. 
+
+```{r}
+# include the setup file 
+source(here::here("scripts","01-setup.R"))
+```
+
+# authenticate & read the Google sheets database
+This reads the flycatcher data from Drenthe from Google sheets
+
+```{r}
+gsheets_auth()  # you can put: email="c.both@rug.nl"
+
+
+data<-read_gsdb("https://docs.google.com/spreadsheets/d/13Ol1Q9yaT4JMfscpIljjFuEjAi8FpHuAWygV4xXX6DI")
+
+# This is needed for comments
+
+
+
+str(data)
+data$fact_biometry
+```
+
+
+# Calculate the heritability for a trait. Here arrival date is done as the example.
+Connect data from the pedigree with that of the adult trait data, in the following steps
+
+```{r}
+## make a data frame of average arrival date per individual over all years that this individual was breeding
+## include sex of the individual in that dataframe. Call it id_arrival
+
+
+
+## Make a dataframe in which you connect the average arrival date of
+## fathers and all their male offspring, by connecting this to the pedigree
+## use id_arrival as data file for arrival dates of individuals (both father and son)
+## that the dataframe data$fact_pf_pedigree as starting point
+## since in the pedrigree there are several individual_id's (child, father, mother), you should join with "left_join(id_arrival, join_by(child_id==individual_id))"
+
+
+ 
+## The heritability can be calculated as the slope of the regression
+# of child phenotype to parent phenotype.
+# In case we use a single parent, the have to double the slope to come
+# to a value of heritability 
+
+
+
+
+
+
+````
+
+One potential problem with this heritability is that it is artificially high, because parents and offspring share more the same environment, than unrelated individuals
+This is e.g. the case because arrival date has been changing over the years, and hence fathers that bred in the early days, also had offspring from these early years
+We want to correct for this. I have this as an example that I will show in class.
+
+
+# Selection differential
+Now we also want to calculate the selection differential on the same trait.
+The selection differential can be calculated on the basis of any fitness measure.
+Here we do this for the number of recruits and for the adult survival (i.e. 0 for no survival, 1 for survival to the next year)
+Based on fact_pfadult_id_year, you make a new dataframe called seldif.
+For this you filter for the right sex, group by year, and calculate the average of the trait, the SD of the trait, the sum of the multiplication trait*fitness, and the sum of the fitness.
+The weighted mean for the trait is then: (trait*fitness)/sum of fitness.
+
+Now you can calculate for each year the selection differential as: (weighted mean(trait)- mean (trait))/(SD(trait))
+To arrive at the selection differential for the whole period, you average all these annual selection differentials.
+
+```{r}
+
+## make the dataframe: seldif with the right variables. These are annual values. Select also for the right sex.
+## Note that not all years have a fitness estimate (2025 and 2026 not yet)
+
+
+
+## Calculate and add the weighted mean and selection differential to the dataframe seldif
+
+
+
+## Calculate the overall selection differential over all years by averaging the annual means
+
+mean(seldif$seldifferential, na.rm=TRUE)
+
+
+
+````
