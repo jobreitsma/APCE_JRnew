@@ -43,27 +43,139 @@ Connect data from the pedigree with that of the adult trait data, in the followi
 ## make a data frame of average arrival date per individual over all years that this individual was breeding
 ## include sex of the individual in that dataframe. Call it id_arrival
 
+ id_layingdate <- data$fact_pfadult_id_year |> dplyr::select(c(individual_id, sex, year, layingdate)) |>
+  
+#   dplyr::group_by(individual_id, sex) |>
+#   dplyr::summarise(mean_layingdate = mean(layingdate, na.rm=TRUE)) |>
+  
 
 
 ## Make a dataframe in which you connect the average arrival date of
-## fathers and all their male offspring, by connecting this to the pedigree
-## use id_arrival as data file for arrival dates of individuals (both father and son)
+## both parents and their offspring, by connecting this to the pedigree
+## use id_layingdate as data file for arrival dates of individuals
 ## that the dataframe data$fact_pf_pedigree as starting point
 ## since in the pedrigree there are several individual_id's (child, father, mother), you should join with "left_join(id_arrival, join_by(child_id==individual_id))"
 
-
- 
+layingnew <- left_join(id_layingdate, data$fact_pf_pedigree, join_by(individual_id==child_id))
+ layingnew[complete.cases(layingnew),]
 ## The heritability can be calculated as the slope of the regression
 # of child phenotype to parent phenotype.
 # In case we use a single parent, the have to double the slope to come
 # to a value of heritability 
 
+m1 <- glmmTMB::glmmTMB(
+  layingdate ~ +(1|individual_id), 
+  family = gaussian(link = "identity"),
+  data = layingnew
+)
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m1)$cond)
+print(var_components)
+names(var_components)
+
+var_individual <- as.numeric(glmmTMB::VarCorr(m1)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m1)^2
+
+R_m1 <- var_individual / (var_individual + var_residual)
+R_m1
+################
+
+
+
+m2 <- glmmTMB::glmmTMB(layingdate ~ (1|individual_id), family = gaussian(link = "identity"), data = data$fact_pfadult_id_year)
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m2)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m2)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m2)^2
+
+# Calculate repeatability
+R_m2 <- var_individual / (var_individual + var_residual)
+R_m2
+
+summary(m2)
+
+m3 <- glmmTMB::glmmTMB(layingdate ~ (1|year) +(1|individual_id), family = gaussian(link = "identity"), data = data$fact_pfadult_id_year)
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m3)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m3)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m3)^2
+
+# Calculate repeatability
+R_m3 <- var_individual / (var_individual + var_residual)
+R_m3
+
+summary(m3)
+
+###### now heritability
+id_layingdate <- data$fact_pfadult_id_year |> dplyr::select(c(individual_id, sex, year, layingdate)) |>
+dplyr::group_by(individual_id) |>
+dplyr::summarise(mean_layingdate = mean(layingdate, na.rm=TRUE)) |> drop_na(mean_layingdate)
+
+layingnew <- data$fact_pf_pedigree |>
+  left_join(id_layingdate, join_by(child_id==individual_id))  |>
+  filter(mean_layingdate >= 0) |>
+  rename(mean_layingdate_child = mean_layingdate) |>
+  left_join(id_layingdate, join_by(dad_id == individual_id)) |>
+  rename(mean_layingdate_dad = mean_layingdate) |>
+  left_join(id_layingdate, join_by(mum_id == individual_id)) |>
+  rename(mean_layingdate_mum = mean_layingdate) |>
+  filter(mean_layingdate_dad >= 0 & mean_layingdate_mum >= 0) |>
+  mutate(mean_layingdate_parent = (mean_layingdate_dad + mean_layingdate_mum) / 2)
+
+herit<-lm(mean_layingdate_child ~ mean_layingdate_parent, data= layingnew)
+summary(herit)
+
+
+
+seldif<- data$fact_pfadult_id_year |> 
+    group_by(year) |> 
+    summarize(lbgmean=mean(layingdate, na.rm = TRUE),
+    lbgxrec=sum(layingdate*survival, na.rm= TRUE),
+    sumrec=sum(survival, na.rm=TRUE),
+    sdlayingdate=sd(layingdate,na.rm=TRUE)) |>
+  drop_na()
+seldif
+
+## Calculate and add the weighted mean and selection differential to the dataframe seldif
+
+seldif<-seldif |> 
+    mutate (weighedmean= lbgxrec/sumrec,
+    seldifferential=(weighedmean-lbgmean)/sdlayingdate)|>
+  drop_na()
+
+## Calculate the overall selection differential over all years by averaging the annual means
+
+mean(seldif$seldifferential, na.rm=TRUE)
+
+
+mean(seldif$seldifferential, na.rm=TRUE)
+
+
+```
 
 
 
 
 
-````
+
+
+
+
+````{r}
 
 One potential problem with this heritability is that it is artificially high, because parents and offspring share more the same environment, than unrelated individuals
 This is e.g. the case because arrival date has been changing over the years, and hence fathers that bred in the early days, also had offspring from these early years
