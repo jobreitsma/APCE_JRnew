@@ -46,7 +46,7 @@ data_F <- data$fact_biometry |>
   dplyr::filter(sex == 1) |> # select for females only
   dplyr::left_join(data$dim_years, by = "year") |>
   dplyr::left_join(data$dim_nestboxes, by = "nestbox_id") |>
-  dplyr::select(-c(layingdate, wing, tarsus, weight,
+  dplyr::select(c(layingdate, wing, tarsus, weight,
                    fledglingnumber, recruit, survival, x_gps, y_gps)) # remove unecessary columns
 
 str(data$fact_biometry)
