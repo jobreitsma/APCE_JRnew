@@ -177,99 +177,99 @@ pred_within$dens_within2 <-
 
 # Plot
 
-FigureCentring <- ggplot() +
+  FigureCentring <- ggplot() +
 
-  # Individual observations
-  geom_point(
-    data = data_T,
-    aes(x = clutchtemp, y = clutchsize,
-        colour = "Individual observations"),
-    alpha = 0.35,
-    size = 1.5
-  ) +
+    # Individual observations
+    geom_point(
+      data = data_T,
+      aes(x = clutchtemp, y = clutchsize,
+          colour = "Individual observations"),
+      alpha = 0.35,
+      size = 1.5
+    ) +
 
-  # Between-individual confidence interval
-  geom_ribbon(
-    data = pred_between,
-    aes(
-      x = dens_between,
-      ymin = conf.low,
-      ymax = conf.high
-    ),
-    fill = "dodgerblue4",
-    alpha = 0.15
-  ) +
+    # Between-individual confidence interval
+    geom_ribbon(
+      data = pred_between,
+      aes(
+        x = dens_between,
+        ymin = conf.low,
+        ymax = conf.high
+      ),
+      fill = "dodgerblue4",
+      alpha = 0.15
+    ) +
 
-  # Between-individual effect
-  geom_line(
-    data = pred_between,
-    aes(
-      x = dens_between,
-      y = predicted,
-      colour = "Between-individual effect"
-    ),
-    linewidth = 1.2,
-    linetype = 2
-  ) +
+    # Between-individual effect
+    geom_line(
+      data = pred_between,
+      aes(
+        x = dens_between,
+        y = predicted,
+        colour = "Between-individual effect"
+      ),
+      linewidth = 1.2,
+      linetype = 2
+    ) +
 
-  # Within-individual confidence interval
-  geom_ribbon(
-    data = pred_within,
-    aes(
-      x = dens_within2,
-      ymin = conf.low,
-      ymax = conf.high
-    ),
-    fill = "dodgerblue3",
-    alpha = 0.15
-  ) +
+    # Within-individual confidence interval
+    geom_ribbon(
+      data = pred_within,
+      aes(
+        x = dens_within2,
+        ymin = conf.low,
+        ymax = conf.high
+      ),
+      fill = "dodgerblue3",
+      alpha = 0.15
+    ) +
 
-  # Within-individual effect
-  geom_line(
-    data = pred_within,
-    aes(
-      x = dens_within2,
-      y = predicted,
-      colour = "Within-individual effect"
-    ),
-    linewidth = 1.4
-  ) +
+    # Within-individual effect
+    geom_line(
+      data = pred_within,
+      aes(
+        x = dens_within2,
+        y = predicted,
+        colour = "Within-individual effect"
+      ),
+      linewidth = 1.4
+    ) +
 
-  # Legend colours
-  scale_colour_manual(
-    name = "Relationship",
-    values = c(
-      "Individual observations" = "grey60",
-      "Individual trends" = "grey40",
-      "Between-individual effect" = "darkblue",
-      "Within-individual effect" = "orange"
+    # Legend colours
+    scale_colour_manual(
+      name = "Relationships:",
+      values = c(
+        "Individual observations" = "grey60",
+        "Individual trends" = "grey40",
+        "Between-individual effect" = "darkblue",
+        "Within-individual effect" = "orange"
+      )
+    ) +
+
+    theme_minimal() +
+
+    theme(
+      axis.line = element_line(colour = "black"),
+      panel.grid.major = element_blank(),
+      panel.grid.minor = element_blank(),
+      panel.border = element_rect(
+        fill = NA,
+        colour = "black"
+      ),
+      axis.text = element_text(size = 18),
+      axis.title = element_text(size = 16),
+      legend.position = "bottom",
+      legend.title = element_text(size = 16),
+      legend.text = element_text(size = 16),
+      legend.background = element_blank()
+    ) +
+
+    labs(
+      x = "Air temperature during egg production (°C)",
+      y = "Laid eggs per female",
     )
-  ) +
 
-  theme_minimal() +
-
-  theme(
-    axis.line = element_line(colour = "black"),
-    panel.grid.major = element_blank(),
-    panel.grid.minor = element_blank(),
-    panel.border = element_rect(
-      fill = NA,
-      colour = "black"
-    ),
-    axis.text = element_text(size = 18),
-    axis.title = element_text(size = 16),
-    legend.position = "bottom",
-    legend.title = element_text(size = 16),
-    legend.text = element_text(size = 16),
-    legend.background = element_blank()
-  ) +
-
-  labs(
-    x = "Air temperature during egg production (°C)",
-    y = "Laid eggs per female",
-  )
-
-print(FigureCentring)
+  print(FigureCentring)
 
 # sick, now try for weight of the females
 
@@ -397,7 +397,7 @@ FigureCentring2 <- ggplot() +
     legend.text = element_text(size = 16),
     legend.background = element_blank()) +
 
-  labs(x = "Female weight (g)", y = "Laid eggs per female")
+  labs(x = "Maternal weight (g)", y = "Laid eggs per female")
 
 print(FigureCentring2)
 
@@ -471,3 +471,19 @@ var_residual <- sigma(m8)^2
 # Calculate repeatability
 R_m8 <- var_individual / (var_individual + var_residual)
 R_m8 # 0.543
+
+
+# see how many individuals
+individual_counts <- data %>%
+  group_by(individual_id) %>%
+  summarise(occurrences = n(), .groups = "drop")
+
+frequency_distribution %>%
+  summarise(
+    total_individuals = sum(number_of_individuals),
+    total_occurrences = sum(occurrences * number_of_individuals),
+    total_percentage = sum(number_of_individuals) / 2202 * 100
+  )
+
+summary(m7)
+summary(m8)
