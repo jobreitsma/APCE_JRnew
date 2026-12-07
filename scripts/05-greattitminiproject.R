@@ -188,18 +188,6 @@ FigureCentring <- ggplot() +
     size = 1.5
   ) +
 
-  # Individual trends
-  geom_smooth(
-    data = data_T,
-    aes(x = clutchtemp, y = clutchsize,
-        group = individual_id,
-        colour = "Individual trends"),
-    method = "lm",
-    formula = y ~ x,
-    se = FALSE,
-    linewidth = 0.6
-  ) +
-
   # Between-individual confidence interval
   geom_ribbon(
     data = pred_between,
@@ -268,11 +256,11 @@ FigureCentring <- ggplot() +
       fill = NA,
       colour = "black"
     ),
-    axis.text = element_text(size = 13),
-    axis.title = element_text(size = 14),
+    axis.text = element_text(size = 18),
+    axis.title = element_text(size = 16),
     legend.position = "bottom",
-    legend.title = element_text(size = 12),
-    legend.text = element_text(size = 11),
+    legend.title = element_text(size = 16),
+    legend.text = element_text(size = 16),
     legend.background = element_blank()
   ) +
 
@@ -335,126 +323,63 @@ library(ggeffects)
 # Annual averages
 data_X <- data_W |>
   dplyr::group_by(year) |>
-  dplyr::summarize(
-    weight_year = mean(weight, na.rm = TRUE),
+  dplyr::summarize(weight_year = mean(weight, na.rm = TRUE),
     clutchsize_year = mean(clutchsize, na.rm = TRUE),
-    .groups = "drop"
-  )
+    .groups = "drop" )
 
 
 # Between-individual predictions
-pred_between <- as.data.table(
-  ggpredict(m8, terms = "avgweight")
-)
+pred_between <- as.data.table(ggpredict(m8, terms = "avgweight"))
 
 setnames(pred_between, "x", "weight_between")
 
 
 # Within-individual predictions
 pred_within <- as.data.table(
-  ggpredict(m8, terms = "weight_cen")
-)
+  ggpredict(m8, terms = "weight_cen"))
 
 setnames(pred_within, "x", "weightwithin")
 
 
 # Put within-individual predictions on the same x-axis
-weight_midrange <- mean(c(
-  min(data_X$weight_year, na.rm = TRUE),
-  max(data_X$weight_year, na.rm = TRUE)
-))
+weight_midrange <- mean(c( min(data_X$weight_year, na.rm = TRUE),
+  max(data_X$weight_year, na.rm = TRUE)))
 
-pred_within$weight_within2 <-
-  pred_within$weightwithin + weight_midrange
+pred_within$weight_within2 <- pred_within$weightwithin + weight_midrange
 
 
 # Make the plot
 FigureCentring2 <- ggplot() +
 
   # Individual observations
-  geom_point(
-    data = data_W,
-    aes(
-      x = weight,
-      y = clutchsize,
-      colour = "Individual observations"
-    ),
-    alpha = 0.35,
-    size = 1.5
-  ) +
-
-  # Individual trends
-  geom_smooth(
-    data = data_W,
-    aes(
-      x = weight,
-      y = clutchsize,
-      group = individual_id,
-      colour = "Individual trends"
-    ),
-    method = "lm",
-    formula = y ~ x,
-    se = FALSE,
-    linewidth = 0.6
-  ) +
+  geom_point(data = data_W, aes( x = weight, y = clutchsize,colour = "Individual observations" ),alpha = 0.35, size = 1.5) +
 
   # Between-individual confidence interval
-  geom_ribbon(
-    data = pred_between,
-    aes(
-      x = weight_between,
-      ymin = conf.low,
-      ymax = conf.high
-    ),
-    fill = "dodgerblue3",
-    alpha = 0.15
-  ) +
+  geom_ribbon(data = pred_between, aes(x = weight_between,ymin = conf.low, ymax = conf.high),
+    fill = "dodgerblue3", alpha = 0.15) +
 
   # Between-individual effect
-  geom_line(
-    data = pred_between,
-    aes(
-      x = weight_between,
-      y = predicted,
-      colour = "Between-individual effect"
-    ),
-    linewidth = 1.2,
-    linetype = 2
-  ) +
+  geom_line(data = pred_between,
+    aes(x = weight_between, y = predicted, colour = "Between-individual effect" ),
+    linewidth = 1.2, linetype = 2) +
 
   # Within-individual confidence interval
-  geom_ribbon(
-    data = pred_within,
-    aes(
-      x = weight_within2,
-      ymin = conf.low,
-      ymax = conf.high
-    ),
+  geom_ribbon(data = pred_within,
+    aes(x = weight_within2, ymin = conf.low, ymax = conf.high),
     fill = "dodgerblue3",
     alpha = 0.15
   ) +
 
   # Within-individual effect
-  geom_line(
-    data = pred_within,
-    aes(
-      x = weight_within2,
-      y = predicted,
-      colour = "Within-individual effect"
-    ),
-    linewidth = 1.4
-  ) +
+  geom_line(data = pred_within, aes(x = weight_within2, y = predicted,colour = "Within-individual effect"),
+    linewidth = 1.4) +
 
   # Legend
-  scale_colour_manual(
-    name = "Relationship",
-    values = c(
+  scale_colour_manual(name = "Relationships:",values = c(
       "Individual observations" = "grey60",
       "Individual trends" = "grey40",
       "Between-individual effect" = "darkblue",
-      "Within-individual effect" = "orange"
-    )
-  ) +
+      "Within-individual effect" = "orange")) +
 
   theme_minimal() +
 
@@ -464,20 +389,85 @@ FigureCentring2 <- ggplot() +
     panel.grid.minor = element_blank(),
     panel.border = element_rect(
       fill = NA,
-      colour = "black"
-    ),
-    axis.text = element_text(size = 13),
-    axis.title = element_text(size = 14),
+      colour = "black"),
+    axis.text = element_text(size = 18),
+    axis.title = element_text(size = 16),
     legend.position = "bottom",
-    legend.title = element_text(size = 12),
-    legend.text = element_text(size = 11),
-    legend.background = element_blank()
-  ) +
+    legend.title = element_text(size = 16),
+    legend.text = element_text(size = 16),
+    legend.background = element_blank()) +
 
-  labs(
-    x = "Female weight (g)",
-    y = "Laid eggs per female"
-  )
+  labs(x = "Female weight (g)", y = "Laid eggs per female")
 
 print(FigureCentring2)
 
+
+####################### some new repeatability calculations for the table
+var_components <- as.data.frame(glmmTMB::VarCorr(m3)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m3)$cond$individual_id[1, 1])
+var_year <- as.numeric(glmmTMB::VarCorr(m3)$cond$year[1, 1])
+
+# Residual variance
+var_residual <- sigma(m3)^2
+
+# Calculate repeatability
+R_m3 <- var_individual / (var_individual + var_residual + var_year)
+R_m3.2 <- var_year / (var_individual + var_residual + var_year)
+R_m3 # 0.527
+R_m3.2 # 0.084
+
+###### model 4 in the table
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m7)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m7)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m7)^2
+
+# Calculate repeatability
+R_m7 <- var_individual / (var_individual + var_residual)
+R_m7 # 0.558
+
+
+########## model 5 in the table
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m4)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m4)$cond$individual_id[1, 1])
+var_year <- as.numeric(glmmTMB::VarCorr(m4)$cond$year[1, 1])
+
+# Residual variance
+var_residual <- sigma(m4)^2
+
+# Calculate repeatability
+R_m4 <- var_individual / (var_individual + var_residual + var_year)
+R_m4.2 <- var_year / (var_individual + var_residual + var_year)
+R_m4 # 0.515
+R_m4.2 # 0.106
+
+###### model 6 in the table
+
+var_components <- as.data.frame(glmmTMB::VarCorr(m8)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m8)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m8)^2
+
+# Calculate repeatability
+R_m8 <- var_individual / (var_individual + var_residual)
+R_m8 # 0.543
